@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>響かさねの歌枠・歌動画リスト</title>
+<base target="_blank">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font-family: sans-serif; color: #1d2433; background: #f6f7fb; }
+  main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; align-items: start; }
+  .left { position: sticky; top: 8px; }
+  iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+  input { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #aab; border-radius: 8px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #aab; background: #fff; color: inherit; border-radius: 6px; padding: 6px 10px; }
+  button[aria-pressed="true"] { background: #2d4bb3; color: #fff; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .sub { color: #5a6377; font-size: .85rem; }
+  .row { display: grid; grid-template-columns: 2fr 1.5fr 2fr; gap: 8px; width: 100%; text-align: left; margin-bottom: 2px; }
+  .row.work { grid-template-columns: 1.6fr 1.6fr 1.2fr 1.6fr; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 260px)); gap: 10px; }
+  .card { text-align: left; padding: 0 0 8px; overflow: hidden; }
+  .card img { width: 100%; height: 150px; object-fit: cover; }
+  .card div { padding: 0 8px; }
+  .card .noimg { height: 150px; display: grid; place-items: center; background: #dde; }
+  .head { position: sticky; top: 0; background: #f6f7fb; padding: 4px 0; }
+  .head button { text-align: left; font-weight: bold; }
+  button.selected { background: #ffe58a; border-color: #b8860b; box-shadow: 0 0 0 2px #b8860b inset; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } .left { position: static; } }
+  header { text-align: center; }
+  h1 { font-size: 24pt; font-weight: bold; margin: 0; }
+  header p { margin: 6px 0 12px; }
+  footer { font-size: .85rem; padding-top: 12px; }
+  footer ul { margin: 4px 0; padding-left: 20px; }
+  footer p { margin: 8px 0 0; }
+  @media (min-width: 801px) {
+    body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+    .left, .right { min-height: 0; overflow-y: auto; }
+    .left { position: static; display: flex; flex-direction: column; }
+    .left > * { flex-shrink: 0; }
+    footer { margin-top: auto; }
+  }
+  @media (max-width: 800px) {
+    main { display: flex; flex-direction: column; }
+    .left { display: contents; }
+    footer { order: 1; }
+  }
+  .links { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+  .links a { font-size: 1.6rem; color: inherit; }
+  @media (min-width: 801px) { header p { white-space: nowrap; } }
+  .bar { align-items: center; }
+  .player-card { border: 1px solid #ccd; border-radius: 10px; background: #fff; padding: 10px; box-shadow: 4px 4px 8px rgba(0, 0, 0, .25); }
+  .player-card iframe { display: block; border-radius: 6px; }
+  #now { margin: 8px 0 0; line-height: 1.6; }
+  #now:empty { display: none; }
+  #now .song { font-size: 1.25rem; font-weight: bold; }
+  .left { padding: 0 6px 6px 0; }
+  footer { font-size: 1rem; padding-top: 18px; }
+  .links { gap: 22px; }
+  .links strong { font-size: 1.2rem; line-height: 1.3; }
+  .links .jp { font-size: 1.5rem; }
+  .links a { font-size: 2.3rem; }
+  #player[hidden], #ext[hidden] { display: none; }
+  #ext { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #eef0f8; border-radius: 6px; }
+  #extLink { font-size: 1.3rem; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <h1>響かさねの歌枠・歌動画リスト</h1>
+  <p>「あなたの<span style="color:#e00000">心</span>に<span style="color:#f08000">響</span>き、<span style="color:#22b83a">突き</span>刺さる歌を」<br>
+  当サイトは響かさねさんの非公式ファンサイトです。歌枠やオリ曲・カバー曲を検索できます。</p>
+</header>
+<main>
+  <section class="left">
+    <div class="player-card">
+    <iframe id="player" title="再生中の動画" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <div id="ext" hidden><a id="extLink" rel="noopener">サイトを開く</a><span id="extHost" class="sub"></span></div>
+    <p id="now"></p>
+    </div>
+    <footer>
+      <div class="links">
+        <strong><span class="jp">響かさね</span><br>Hibiki Kasane</strong>
+        <a href="https://www.youtube.com/@HibikiKasane" rel="noopener" title="YouTube" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a>
+        <a href="https://www.youtube.com/@HibikiKasane_SUB-CHANNEL" rel="noopener" title="サブチャンネル" aria-label="サブチャンネル"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></a>
+        <a href="https://hibikikasane.fanbox.cc/" rel="noopener" title="FANBOX" aria-label="FANBOX"><i class="fa-brands fa-pixiv" aria-hidden="true"></i></a>
+        <a href="https://cocotsuki.booth.pm/" rel="noopener" title="グッズショップ" aria-label="グッズショップ"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i></a>
+        <a href="https://twitter.com/Kasane_CT" rel="noopener" title="X（旧Twitter）" aria-label="X（旧Twitter）"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a>
+      </div>
+      <p>当サイトで使用している画像等の権利は各権利者に帰属します。<br>
+      メン限のセトリ内容は、桜ヶ丘まねさんに了承を得た上で公開しています。</p>
+      <p>ご連絡：<a href="https://forms.gle/GkTK6yo9mQYR7ppz8" rel="noopener">問い合わせ・フォーム</a><br>
+      サイト運営者：<a href="https://twitter.com/xyuxux" rel="noopener">xyuxux</a></p>
+    </footer>
+  </section>
+  <section class="right">
+    <input id="q" type="search" placeholder="曲名・アーティスト・作品名（ふりがな可）" aria-label="検索">
+    <div class="bar" id="tags"></div>
+    <div class="bar">
+      <button id="view">サムネ表示に切り替え</button>
+      <button id="latest" aria-pressed="true">最新の歌枠のみ: ON</button>
+      <span id="status">読み込み中です…</span>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+// スプレッドシートで公開しているデータ
+const SONG_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRRT4hMAeTnDK-gN8ir0mLKgDp-9PB8VvYvbYyFlUMqR6cgzeTzSwT3AeO7AGdMBqXwylfQyvNjeWzN/pub?gid=0&single=true&output=csv';
+const LOG_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRRT4hMAeTnDK-gN8ir0mLKgDp-9PB8VvYvbYyFlUMqR6cgzeTzSwT3AeO7AGdMBqXwylfQyvNjeWzN/pub?gid=1703857230&single=true&output=csv';
+const $ = id => document.getElementById(id);
+const TAGS = ['すべて', 'オリ曲', 'カバー', '3Dライブ', 'コラボ', 'アニメ', 'ゲーム', '映画', 'ドラマ'];
+// このタグを選んだときは、作品名の列を表示する
+const WORK_TAGS = ['アニメ', 'ゲーム', '映画', 'ドラマ'];
+const showWork = () => WORK_TAGS.includes(tag);
+let latestOnly = true; // 同じ曲は最新の1件だけ表示
+let selected = null; // 選択中の曲
+let data = [], tag = 'すべて', thumbs = false, sortKey = 'date', dir = -1;
+
+const norm = s => s.normalize('NFKC').toLowerCase()
+  .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s/g, '');
+
+function el(name, text, cls) {
+  const e = document.createElement(name);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+// 1行目：曲名 / アーティスト　2行目：年月日 動画タイトル
+function showNow(r, text) {
+  const [y, m, d] = r.date.split('/').map(Number);
+  const date = d ? y + '年' + m + '月' + d + '日 ' : '';
+  $('now').replaceChildren(el('span', r.title + ' / ' + r.artist, 'song'), el('br'), date + text);
+}
+
+// 動画ではないが、開けるURLがあるか
+const isSite = r => !r.id && /^https?:\/\//i.test(r.url);
+
+function play(r, autoplay = true) {
+  const site = isSite(r);
+  $('player').hidden = site;
+  $('ext').hidden = !site;
+  if (site) {
+    $('player').src = 'about:blank';
+    $('extLink').href = r.url;
+    $('extHost').textContent = r.url.split('/')[2];
+    showNow(r, r.frame);
+    return;
+  }
+  if (!r.id) {
+    $('player').src = 'about:blank';
+    showNow(r, '（動画は非公開です）');
+    return;
+  }
+  $('player').src = 'https://www.youtube.com/embed/' + r.id + '?start=' + r.start + (autoplay ? '&autoplay=1' : '');
+  showNow(r, r.frame);
+}
+
+function showLatestOriginal() {
+  const today = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const latest = data
+    .filter(r => r.id && !r.members && r.date <= today &&
+      r.type.split(/[,、]/).map(t => t.trim()).includes('オリ曲'))
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (latest) play(latest, false);
+}
+
+function render() {
+  const q = norm($('q').value);
+  // 同じ曲・同じ種別は、いちばん新しい1件だけ表示する
+  const seen = new Map();
+  [...data].sort((a, b) => b.date.localeCompare(a.date)).forEach(r => {
+    if (tag !== 'すべて' && !r.type.split(/[,、]/).map(t => t.trim()).includes(tag) && !r.genre.includes(tag)) return;
+    if (![r.title, r.titleKana, r.artist, r.artistKana, r.work, r.workKana].some(v => norm(v).includes(q))) return;
+    const k = latestOnly ? r.key : r; // ONなら種別をまたいで最新の1件
+    if (!seen.has(k)) seen.set(k, r);
+  });
+  // サムネ表示は歌枠の新しい順に固定。詳細表示は見出しで選んだ順
+  const key = thumbs ? 'date' : sortKey;
+  const order = thumbs ? -1 : dir;
+  const name = r => key === 'date' ? r.date : r[key + 'Kana'] || r[key];
+  const rows = [...seen.values()].sort((a, b) => order * name(a).localeCompare(name(b), 'ja'));
+
+  $('status').textContent = rows.length ? rows.length + '件' : '該当する曲がありません。言葉やタグを変えてください。';
+  $('list').className = thumbs ? 'grid' : '';
+  $('list').replaceChildren(...rows.map(r => {
+    const b = el('button', '', thumbs ? 'card' : 'row');
+    const frame = r.date + ' ' + r.frame + (r.members ? '（メン限）' : '');
+    if (thumbs) {
+      const img = el(r.id ? 'img' : 'div', r.id ? '' : isSite(r) ? '外部サイト' : '動画は非公開', r.id ? '' : 'noimg');
+      if (r.id) {
+        img.src = 'https://i.ytimg.com/vi/' + r.id + '/mqdefault.jpg';
+        img.alt = ''; img.loading = 'lazy';
+      }
+      b.append(img, el('div', r.title), el('div', r.artist, 'sub'), el('div', r.date, 'sub'));
+    } else {
+      if (showWork()) {
+        b.classList.add('work');
+        b.append(el('span', r.work));
+      }
+      b.append(el('span', r.title), el('span', r.artist), el('span', frame, 'sub'));
+    }
+    if (r === selected) b.classList.add('selected');
+    b.onclick = () => {
+      selected = r;
+      $('list').querySelector('.selected')?.classList.remove('selected');
+      b.classList.add('selected');
+      play(r);
+    };
+    return b;
+  }));
+  if (!thumbs) $('list').prepend(headerRow());
+}
+
+// 詳細表示の見出し行。クリックで並び順を切り替える
+function headerRow() {
+  const head = el('div', '', showWork() ? 'row work head' : 'row head');
+  const columns = [['title', '曲名'], ['artist', 'アーティスト'], ['date', '歌枠']];
+  if (showWork()) columns.unshift(['work', '作品名']);
+  columns.forEach(([k, label]) => {
+    const b = el('button', label + (k === sortKey ? (dir > 0 ? ' ▲' : ' ▼') : ''));
+    b.onclick = () => {
+      dir = k === sortKey ? -dir : (k === 'date' ? -1 : 1);
+      sortKey = k; render();
+    };
+    head.append(b);
+  });
+  return head;
+}
+
+function drawControls() {
+  $('tags').replaceChildren(...TAGS.map(t => {
+    const b = el('button', t);
+    b.setAttribute('aria-pressed', t === tag);
+    b.onclick = () => {
+      tag = t;
+      // 作品名の列が無いタグに移ったら、歌枠の新しい順に戻す
+      if (!showWork() && sortKey === 'work') { sortKey = 'date'; dir = -1; }
+      drawControls(); render();
+    };
+    return b;
+  }));
+  $('view').textContent = thumbs ? '詳細表示に切り替え' : 'サムネ表示に切り替え';
+}
+
+$('q').oninput = render;
+$('latest').onclick = () => {
+  latestOnly = !latestOnly;
+  $('latest').setAttribute('aria-pressed', latestOnly);
+  $('latest').textContent = '最新の歌枠のみ: ' + (latestOnly ? 'ON' : 'OFF');
+  render();
+};
+$('view').onclick = () => { thumbs = !thumbs; drawControls(); render(); };
+drawControls();
+// CSVを読み込み、見出し名をキーにした行の配列にする
+async function readCsv(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const { data: rows } = Papa.parse(await res.text(), {
+    header: true, skipEmptyLines: true, transformHeader: h => h.trim()
+  });
+  rows.forEach(r => Object.keys(r).forEach(k => { r[k] = String(r[k]).trim(); }));
+  return rows;
+}
+
+// 「歌唱」の各行に「曲」の情報を結び付ける
+function build(songRows, logRows) {
+  const songs = new Map(songRows.map(x => [x['曲キー'], x]));
+  return logRows.filter(r => r['曲キー']).map(r => {
+    const x = songs.get(r['曲キー']) || {};
+    return {
+      key: r['曲キー'],
+      url: r['URL'],
+      id: (r['URL'].match(/(?:v=|youtu\.be\/|live\/|shorts\/)([\w-]{11})/) || [])[1] || '',
+      date: r['日付'].split(/\D+/).filter(String).map(n => n.padStart(2, '0')).join('/'),
+      frame: r['動画タイトル'], type: r['種別'], members: r['メン限'].toUpperCase() === 'TRUE',
+      start: r['開始'].split(':').reduce((t, n) => t * 60 + Number(n), 0) || 0,
+      title: x['曲名'] || r['曲キー'], titleKana: x['曲名ふりがな'] || '',
+      artist: x['アーティスト'] || '', artistKana: x['アーティストふりがな'] || '',
+      work: x['作品名'] || '', workKana: x['作品ふりがな'] || '', genre: x['ジャンル'] || ''
+    };
+  });
+}
+
+Promise.all([readCsv(SONG_CSV), readCsv(LOG_CSV)])
+  .then(([songRows, logRows]) => { data = build(songRows, logRows); render(); showLatestOriginal(); })
+  .catch(e => { $('status').textContent = '読み込めませんでした: ' + e.message; });
+</script>
+</body>
+</html>
