@@ -65,6 +65,19 @@
   #player[hidden], #ext[hidden] { display: none; }
   #ext { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #eef0f8; border-radius: 6px; }
   #extLink { font-size: 1.3rem; font-weight: bold; }
+  .viewswitch { display: inline-flex; gap: 4px; }
+  .viewswitch .icon { padding: 5px; line-height: 0; }
+  .viewswitch svg { width: 22px; height: 22px; fill: currentColor; }
+  .searchrow { display: flex; gap: 12px; }
+  .searchrow input { flex: 1; min-width: 0; }
+  #random { white-space: nowrap; }
+  @media (min-width: 801px) {
+    .right { display: flex; flex-direction: column; overflow: hidden; }
+    .right > * { flex-shrink: 0; }
+    .right > #list { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
+  }
+  /* 行の高さを中身に合わせる（高さ固定のリスト内でつぶれないようにする） */
+  .grid { grid-auto-rows: max-content; }
 </style>
 </head>
 <body>
@@ -90,16 +103,26 @@
         <a href="https://twitter.com/Kasane_CT" rel="noopener" title="X（旧Twitter）" aria-label="X（旧Twitter）"><i class="fa-brands fa-twitter" aria-hidden="true"></i></a>
       </div>
       <p>当サイトで使用している画像等の権利は各権利者に帰属します。<br>
-      メン限のセトリ内容は、桜ヶ丘まねさんに了承を得た上で公開しています。</p>
+      メン限のセトリ内容は、桜ヶ丘まねさんに了承を得た上で公開しています</p>
       <p>ご連絡：<a href="https://forms.gle/GkTK6yo9mQYR7ppz8" rel="noopener">問い合わせ・フォーム</a><br>
       サイト運営者：<a href="https://twitter.com/xyuxux" rel="noopener">xyuxux</a></p>
     </footer>
   </section>
   <section class="right">
-    <input id="q" type="search" placeholder="曲名・アーティスト・作品名（ふりがな可）" aria-label="検索">
+    <div class="searchrow">
+      <input id="q" type="search" placeholder="曲名・アーティスト・作品名（ふりがな可）" aria-label="検索">
+      <button id="random">ランダム選曲</button>
+    </div>
     <div class="bar" id="tags"></div>
     <div class="bar">
-      <button id="view">サムネ表示に切り替え</button>
+      <span class="viewswitch">
+        <button id="detailBtn" class="icon" title="詳細表示" aria-label="詳細表示">
+          <svg viewBox="0 0 20 20"><path d="M2 4h2v2H2zM7 4h11v2H7zM2 9h2v2H2zM7 9h11v2H7zM2 14h2v2H2zM7 14h11v2H7z"/></svg>
+        </button>
+        <button id="thumbBtn" class="icon" title="サムネ表示" aria-label="サムネ表示">
+          <svg viewBox="0 0 20 20"><path d="M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"/></svg>
+        </button>
+      </span>
       <button id="latest" aria-pressed="true">最新の歌枠のみ: ON</button>
       <span id="status">読み込み中です…</span>
     </div>
@@ -117,6 +140,7 @@ const TAGS = ['すべて', 'オリ曲', 'カバー', '3Dライブ', 'コラボ',
 const WORK_TAGS = ['アニメ', 'ゲーム', '映画', 'ドラマ'];
 const showWork = () => WORK_TAGS.includes(tag);
 let latestOnly = true; // 同じ曲は最新の1件だけ表示
+let shown = []; // 今リストに出ている曲
 let selected = null; // 選択中の曲
 let data = [], tag = 'すべて', thumbs = false, sortKey = 'date', dir = -1;
 
@@ -185,6 +209,7 @@ function render() {
   const name = r => key === 'date' ? r.date : r[key + 'Kana'] || r[key];
   const rows = [...seen.values()].sort((a, b) => order * name(a).localeCompare(name(b), 'ja'));
 
+  shown = rows;
   $('status').textContent = rows.length ? rows.length + '件' : '該当する曲がありません。言葉やタグを変えてください。';
   $('list').className = thumbs ? 'grid' : '';
   $('list').replaceChildren(...rows.map(r => {
@@ -244,7 +269,8 @@ function drawControls() {
     };
     return b;
   }));
-  $('view').textContent = thumbs ? '詳細表示に切り替え' : 'サムネ表示に切り替え';
+  $('detailBtn').setAttribute('aria-pressed', !thumbs);
+  $('thumbBtn').setAttribute('aria-pressed', thumbs);
 }
 
 $('q').oninput = render;
@@ -254,7 +280,19 @@ $('latest').onclick = () => {
   $('latest').textContent = '最新の歌枠のみ: ' + (latestOnly ? 'ON' : 'OFF');
   render();
 };
-$('view').onclick = () => { thumbs = !thumbs; drawControls(); render(); };
+const setView = value => { thumbs = value; drawControls(); render(); };
+$('detailBtn').onclick = () => setView(false);
+$('thumbBtn').onclick = () => setView(true);
+
+// 今リストに出ている曲から1曲選び、選択状態にして見える位置まで移動する
+$('random').onclick = () => {
+  const pool = shown.length > 1 ? shown.filter(r => r !== selected) : shown;
+  if (!pool.length) return;
+  selected = pool[Math.floor(Math.random() * pool.length)];
+  render();
+  $('list').querySelector('.selected').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  play(selected);
+};
 drawControls();
 // CSVを読み込み、見出し名をキーにした行の配列にする
 async function readCsv(url) {
